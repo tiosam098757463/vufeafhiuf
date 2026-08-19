@@ -139,7 +139,9 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
             errorMessage = data.error;
           }
         }
-      } catch {}
+      } catch (error) {
+        console.error('Failed to parse chat deletion error response:', error);
+      }
 
       throw new Error(errorMessage);
     });

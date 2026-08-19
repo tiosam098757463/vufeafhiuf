@@ -26,13 +26,9 @@ export function useAutoResume({
     const mostRecentMessage = initialMessages.at(-1);
 
     if (mostRecentMessage?.role === 'user') {
-      try {
-        void resumeStream().catch((error: unknown) => {
-          console.error('Failed to resume stream:', error);
-        });
-      } catch (error) {
+      void resumeStream().catch((error: unknown) => {
         console.error('Failed to resume stream:', error);
-      }
+      });
     }
 
     // we intentionally run this once

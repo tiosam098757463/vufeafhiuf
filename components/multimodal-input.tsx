@@ -194,7 +194,8 @@ function PureMultimodalInput({
         console.error('Failed to parse file upload error response:', error);
       }
 
-      throw new Error(errorMessage);
+      console.error('Failed to upload file:', errorMessage);
+      toast.error(errorMessage);
     } catch (error) {
       console.error('Failed to upload file:', error);
       toast.error('Failed to upload file, please try again!');
