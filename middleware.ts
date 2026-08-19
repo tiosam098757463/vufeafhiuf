@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
-import { guestRegex, isDevelopmentEnvironment } from './lib/constants';
+import {
+  guestRegex,
+  isDevelopmentEnvironment,
+  isProductionEnvironment,
+} from './lib/constants';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -9,7 +13,7 @@ export async function middleware(request: NextRequest) {
    * Playwright starts the dev server and requires a 200 status to
    * begin the tests, so this ensures that the tests can start
    */
-  if (pathname.startsWith('/ping')) {
+  if (pathname.startsWith('/ping') && !isProductionEnvironment) {
     return new Response('pong', { status: 200 });
   }
 
