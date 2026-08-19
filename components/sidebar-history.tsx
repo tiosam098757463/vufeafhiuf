@@ -122,6 +122,26 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   const handleDelete = async () => {
     const deletePromise = fetch(`/api/chat?id=${deleteId}`, {
       method: 'DELETE',
+    }).then(async (response) => {
+      if (response.ok) {
+        return response;
+      }
+
+      let errorMessage = 'Failed to delete chat';
+
+      try {
+        const data: unknown = await response.json();
+
+        if (typeof data === 'object' && data !== null) {
+          if ('message' in data && typeof data.message === 'string') {
+            errorMessage = data.message;
+          } else if ('error' in data && typeof data.error === 'string') {
+            errorMessage = data.error;
+          }
+        }
+      } catch {}
+
+      throw new Error(errorMessage);
     });
 
     toast.promise(deletePromise, {
@@ -138,7 +158,8 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
 
         return 'Chat deleted successfully';
       },
-      error: 'Failed to delete chat',
+      error: (error) =>
+        error instanceof Error ? error.message : 'Failed to delete chat',
     });
 
     setShowDeleteDialog(false);

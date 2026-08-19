@@ -37,6 +37,7 @@ export const login = async (
       return { status: 'invalid_data' };
     }
 
+    console.error('Login failed:', error);
     return { status: 'failed' };
   }
 };
@@ -79,6 +80,7 @@ export const register = async (
       return { status: 'invalid_data' };
     }
 
+    console.error('Registration failed:', error);
     return { status: 'failed' };
   }
 };

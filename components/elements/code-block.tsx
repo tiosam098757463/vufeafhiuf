@@ -135,6 +135,7 @@ export const CodeBlockCopyButton = ({
       setTimeout(() => setIsCopied(false), timeout);
     } catch (error) {
       onError?.(error as Error);
+      console.error('Failed to copy code to clipboard:', error);
     }
   };
 
