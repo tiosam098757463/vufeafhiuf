@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { useWindowSize } from 'usehooks-ts';
+import { toast } from 'sonner';
 
 import type { Document } from '@/lib/db/schema';
 import { getDocumentTimestampByIndex } from '@/lib/utils';
@@ -55,9 +56,8 @@ export const VersionFooter = ({
           onClick={async () => {
             setIsMutating(true);
 
-            mutate(
-              `/api/document?id=${artifact.documentId}`,
-              await fetch(
+            try {
+              const response = await fetch(
                 `/api/document?id=${artifact.documentId}&timestamp=${getDocumentTimestampByIndex(
                   documents,
                   currentVersionIndex,
@@ -65,25 +65,37 @@ export const VersionFooter = ({
                 {
                   method: 'DELETE',
                 },
-              ),
-              {
-                optimisticData: documents
-                  ? [
-                      ...documents.filter((document) =>
-                        isAfter(
-                          new Date(document.createdAt),
-                          new Date(
-                            getDocumentTimestampByIndex(
-                              documents,
-                              currentVersionIndex,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ]
-                  : [],
-              },
-            );
+              );
+
+              if (!response.ok) {
+                throw new Error(
+                  `Failed to restore document version: ${response.status} ${response.statusText}`,
+                );
+              }
+
+              const restoredDocuments = documents.filter((document) =>
+                isAfter(
+                  new Date(document.createdAt),
+                  new Date(
+                    getDocumentTimestampByIndex(
+                      documents,
+                      currentVersionIndex,
+                    ),
+                  ),
+                ),
+              );
+
+              await mutate(
+                `/api/document?id=${artifact.documentId}`,
+                restoredDocuments,
+                { revalidate: false },
+              );
+            } catch (error) {
+              console.error('Failed to restore document version:', error);
+              toast.error('Failed to restore document version.');
+            } finally {
+              setIsMutating(false);
+            }
           }}
         >
           <div>Restore this version</div>

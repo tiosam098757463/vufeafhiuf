@@ -62,6 +62,7 @@ function PureArtifactActions({
                 try {
                   await Promise.resolve(action.onClick(actionContext));
                 } catch (error) {
+                  console.error('Failed to execute artifact action:', error);
                   toast.error('Failed to execute action');
                 } finally {
                   setIsLoading(false);

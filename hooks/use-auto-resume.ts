@@ -26,7 +26,9 @@ export function useAutoResume({
     const mostRecentMessage = initialMessages.at(-1);
 
     if (mostRecentMessage?.role === 'user') {
-      resumeStream();
+      void resumeStream().catch((error: unknown) => {
+        console.error('Failed to resume stream:', error);
+      });
     }
 
     // we intentionally run this once
@@ -40,8 +42,12 @@ export function useAutoResume({
     const dataPart = dataStream[0];
 
     if (dataPart.type === 'data-appendMessage') {
-      const message = JSON.parse(dataPart.data);
-      setMessages([...initialMessages, message]);
+      try {
+        const message = JSON.parse(dataPart.data);
+        setMessages([...initialMessages, message]);
+      } catch (error) {
+        console.error('Failed to parse resumed message:', error);
+      }
     }
   }, [dataStream, initialMessages, setMessages]);
 }

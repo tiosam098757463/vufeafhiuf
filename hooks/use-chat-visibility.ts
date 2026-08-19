@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { unstable_serialize } from 'swr/infinite';
+import { toast } from 'sonner';
 import { updateChatVisibility } from '@/app/(chat)/actions';
 import {
   getChatHistoryPaginationKey,
@@ -36,12 +37,19 @@ export function useChatVisibility({
   }, [history, chatId, localVisibility]);
 
   const setVisibilityType = (updatedVisibilityType: VisibilityType) => {
+    const previousVisibilityType = localVisibility ?? initialVisibilityType;
+
     setLocalVisibility(updatedVisibilityType);
     mutate(unstable_serialize(getChatHistoryPaginationKey));
 
-    updateChatVisibility({
+    void updateChatVisibility({
       chatId: chatId,
       visibility: updatedVisibilityType,
+    }).catch((error: unknown) => {
+      console.error('Failed to update chat visibility:', error);
+      toast.error('Failed to update chat visibility.');
+      setLocalVisibility(previousVisibilityType);
+      mutate(unstable_serialize(getChatHistoryPaginationKey));
     });
   };
 

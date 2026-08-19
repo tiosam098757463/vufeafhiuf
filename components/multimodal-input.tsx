@@ -176,9 +176,28 @@ function PureMultimodalInput({
           contentType: contentType,
         };
       }
-      const { error } = await response.json();
-      toast.error(error);
+
+      let errorMessage = 'Failed to upload file, please try again!';
+
+      try {
+        const data: unknown = await response.json();
+
+        if (
+          typeof data === 'object' &&
+          data !== null &&
+          'error' in data &&
+          typeof data.error === 'string'
+        ) {
+          errorMessage = data.error;
+        }
+      } catch (error) {
+        console.error('Failed to parse file upload error response:', error);
+      }
+
+      console.error('Failed to upload file:', errorMessage);
+      toast.error(errorMessage);
     } catch (error) {
+      console.error('Failed to upload file:', error);
       toast.error('Failed to upload file, please try again!');
     }
   };
@@ -202,6 +221,7 @@ function PureMultimodalInput({
         ]);
       } catch (error) {
         console.error('Error uploading files!', error);
+        toast.error('Failed to upload files, please try again!');
       } finally {
         setUploadQueue([]);
       }

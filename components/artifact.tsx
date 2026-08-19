@@ -10,6 +10,7 @@ import {
 } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { useDebounceCallback, useWindowSize } from 'usehooks-ts';
+import { toast } from 'sonner';
 import type { Document, Vote } from '@/lib/db/schema';
 import { fetcher } from '@/lib/utils';
 import { MultimodalInput } from './multimodal-input';
@@ -143,14 +144,29 @@ function PureArtifact({
           }
 
           if (currentDocument.content !== updatedContent) {
-            await fetch(`/api/document?id=${artifact.documentId}`, {
-              method: 'POST',
-              body: JSON.stringify({
-                title: artifact.title,
-                content: updatedContent,
-                kind: artifact.kind,
-              }),
-            });
+            try {
+              const response = await fetch(
+                `/api/document?id=${artifact.documentId}`,
+                {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    title: artifact.title,
+                    content: updatedContent,
+                    kind: artifact.kind,
+                  }),
+                },
+              );
+
+              if (!response.ok) {
+                throw new Error(
+                  `Failed to save document: ${response.status} ${response.statusText}`,
+                );
+              }
+            } catch (error) {
+              console.error('Failed to save artifact content:', error);
+              toast.error('Failed to save document. Please try again.');
+              return currentDocuments;
+            }
 
             setIsContentDirty(false);
 

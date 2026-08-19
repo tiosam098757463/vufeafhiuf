@@ -42,13 +42,17 @@ import { ChatSDKError } from '../errors';
 const client = postgres(process.env.POSTGRES_URL!);
 const db = drizzle(client);
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function getUser(email: string): Promise<Array<User>> {
   try {
     return await db.select().from(user).where(eq(user.email, email));
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get user by email',
+      `Failed to get user by email: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -59,7 +63,10 @@ export async function createUser(email: string, password: string) {
   try {
     return await db.insert(user).values({ email, password: hashedPassword });
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to create user');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to create user: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -75,7 +82,7 @@ export async function createGuestUser() {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to create guest user',
+      `Failed to create guest user: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -100,7 +107,10 @@ export async function saveChat({
       visibility,
     });
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to save chat');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to save chat: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -118,7 +128,7 @@ export async function deleteChatById({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to delete chat by id',
+      `Failed to delete chat by id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -192,9 +202,13 @@ export async function getChatsByUserId({
       hasMore,
     };
   } catch (error) {
+    if (error instanceof ChatSDKError) {
+      throw error;
+    }
+
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get chats by user id',
+      `Failed to get chats by user id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -204,7 +218,10 @@ export async function getChatById({ id }: { id: string }) {
     const [selectedChat] = await db.select().from(chat).where(eq(chat.id, id));
     return selectedChat;
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to get chat by id');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to get chat by id: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -216,7 +233,10 @@ export async function saveMessages({
   try {
     return await db.insert(message).values(messages);
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to save messages');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to save messages: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -230,7 +250,7 @@ export async function getMessagesByChatId({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get messages by chat id',
+      `Failed to get messages by chat id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -262,7 +282,10 @@ export async function voteMessage({
       isUpvoted: type === 'up',
     });
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to vote message');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to vote message: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -272,7 +295,7 @@ export async function getVotesByChatId({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get votes by chat id',
+      `Failed to get votes by chat id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -303,7 +326,10 @@ export async function saveDocument({
       })
       .returning();
   } catch (error) {
-    throw new ChatSDKError('bad_request:database', 'Failed to save document');
+    throw new ChatSDKError(
+      'bad_request:database',
+      `Failed to save document: ${getErrorMessage(error)}`,
+    );
   }
 }
 
@@ -319,7 +345,7 @@ export async function getDocumentsById({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get documents by id',
+      `Failed to get documents by id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -336,7 +362,7 @@ export async function getDocumentById({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get document by id',
+      `Failed to get document by id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -365,7 +391,7 @@ export async function deleteDocumentsByIdAfterTimestamp({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to delete documents by id after timestamp',
+      `Failed to delete documents by id after timestamp: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -380,7 +406,7 @@ export async function saveSuggestions({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to save suggestions',
+      `Failed to save suggestions: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -398,7 +424,7 @@ export async function getSuggestionsByDocumentId({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get suggestions by document id',
+      `Failed to get suggestions by document id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -409,7 +435,7 @@ export async function getMessageById({ id }: { id: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get message by id',
+      `Failed to get message by id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -447,7 +473,7 @@ export async function deleteMessagesByChatIdAfterTimestamp({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to delete messages by chat id after timestamp',
+      `Failed to delete messages by chat id after timestamp: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -464,7 +490,7 @@ export async function updateChatVisiblityById({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to update chat visibility by id',
+      `Failed to update chat visibility by id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -495,7 +521,7 @@ export async function getMessageCountByUserId({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get message count by user id',
+      `Failed to get message count by user id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -514,7 +540,7 @@ export async function createStreamId({
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to create stream id',
+      `Failed to create stream id: ${getErrorMessage(error)}`,
     );
   }
 }
@@ -532,7 +558,7 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
   } catch (error) {
     throw new ChatSDKError(
       'bad_request:database',
-      'Failed to get stream ids by chat id',
+      `Failed to get stream ids by chat id: ${getErrorMessage(error)}`,
     );
   }
 }
