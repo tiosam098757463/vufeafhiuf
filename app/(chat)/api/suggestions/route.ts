@@ -1,23 +1,16 @@
-import { auth } from '@/app/(auth)/auth';
 import { getSuggestionsByDocumentId } from '@/lib/db/queries';
-import { ChatSDKError } from '@/lib/errors';
+import {
+  requireOwnership,
+  requireSearchParam,
+  requireSession,
+  withRouteErrorHandling,
+} from '@/lib/api-utils';
 
-export async function GET(request: Request) {
+export const GET = withRouteErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
-  const documentId = searchParams.get('documentId');
+  const documentId = requireSearchParam(searchParams, 'documentId');
 
-  if (!documentId) {
-    return new ChatSDKError(
-      'bad_request:api',
-      'Parameter documentId is required.',
-    ).toResponse();
-  }
-
-  const session = await auth();
-
-  if (!session?.user) {
-    return new ChatSDKError('unauthorized:suggestions').toResponse();
-  }
+  const session = await requireSession('unauthorized:suggestions');
 
   const suggestions = await getSuggestionsByDocumentId({
     documentId,
@@ -29,9 +22,11 @@ export async function GET(request: Request) {
     return Response.json([], { status: 200 });
   }
 
-  if (suggestion.userId !== session.user.id) {
-    return new ChatSDKError('forbidden:api').toResponse();
-  }
+  requireOwnership({
+    resourceUserId: suggestion.userId,
+    userId: session.user.id,
+    forbiddenCode: 'forbidden:api',
+  });
 
   return Response.json(suggestions, { status: 200 });
-}
+});

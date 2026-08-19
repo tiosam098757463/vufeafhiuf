@@ -2,16 +2,13 @@ import { Artifact } from '@/components/create-artifact';
 import { DiffView } from '@/components/diffview';
 import { DocumentSkeleton } from '@/components/document-skeleton';
 import { Editor } from '@/components/text-editor';
+import { ClockRewind, MessageIcon, PenIcon } from '@/components/icons';
 import {
-  ClockRewind,
-  CopyIcon,
-  MessageIcon,
-  PenIcon,
-  RedoIcon,
-  UndoIcon,
-} from '@/components/icons';
+  createCopyToClipboardAction,
+  createPromptToolbarItem,
+  versionNavigationActions,
+} from '@/lib/artifacts/client-actions';
 import type { Suggestion } from '@/lib/db/schema';
-import { toast } from 'sonner';
 import { getSuggestions } from '../actions';
 
 interface TextArtifactMetadata {
@@ -101,81 +98,22 @@ export const textArtifact = new Artifact<'text', TextArtifactMetadata>({
       onClick: ({ handleVersionChange }) => {
         handleVersionChange('toggle');
       },
-      isDisabled: ({ currentVersionIndex, setMetadata }) => {
-        if (currentVersionIndex === 0) {
-          return true;
-        }
-
-        return false;
-      },
+      isDisabled: ({ currentVersionIndex }) => currentVersionIndex === 0,
     },
-    {
-      icon: <UndoIcon size={18} />,
-      description: 'View Previous version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('prev');
-      },
-      isDisabled: ({ currentVersionIndex }) => {
-        if (currentVersionIndex === 0) {
-          return true;
-        }
-
-        return false;
-      },
-    },
-    {
-      icon: <RedoIcon size={18} />,
-      description: 'View Next version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('next');
-      },
-      isDisabled: ({ isCurrentVersion }) => {
-        if (isCurrentVersion) {
-          return true;
-        }
-
-        return false;
-      },
-    },
-    {
-      icon: <CopyIcon size={18} />,
-      description: 'Copy to clipboard',
-      onClick: ({ content }) => {
-        navigator.clipboard.writeText(content);
-        toast.success('Copied to clipboard!');
-      },
-    },
+    ...versionNavigationActions,
+    createCopyToClipboardAction({ description: 'Copy to clipboard' }),
   ],
   toolbar: [
-    {
+    createPromptToolbarItem({
       icon: <PenIcon />,
       description: 'Add final polish',
-      onClick: ({ sendMessage }) => {
-        sendMessage({
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: 'Please add final polish and check for grammar, add section titles for better structure, and ensure everything reads smoothly.',
-            },
-          ],
-        });
-      },
-    },
-    {
+      prompt:
+        'Please add final polish and check for grammar, add section titles for better structure, and ensure everything reads smoothly.',
+    }),
+    createPromptToolbarItem({
       icon: <MessageIcon />,
       description: 'Request suggestions',
-      onClick: ({ sendMessage }) => {
-        sendMessage({
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: 'Please add suggestions you have that could improve the writing.',
-            },
-          ],
-        });
-      },
-    },
+      prompt: 'Please add suggestions you have that could improve the writing.',
+    }),
   ],
 });

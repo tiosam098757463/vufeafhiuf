@@ -96,3 +96,18 @@ export const documentHandlersByArtifactKind: Array<DocumentHandler> = [
 ];
 
 export const artifactKinds = ['text', 'code', 'sheet'] as const;
+
+export function getDocumentHandlerByArtifactKind(
+  kind: ArtifactKind,
+): DocumentHandler {
+  const documentHandler = documentHandlersByArtifactKind.find(
+    (documentHandlerByArtifactKind) =>
+      documentHandlerByArtifactKind.kind === kind,
+  );
+
+  if (!documentHandler) {
+    throw new Error(`No document handler found for kind: ${kind}`);
+  }
+
+  return documentHandler;
+}

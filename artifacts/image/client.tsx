@@ -1,5 +1,6 @@
 import { Artifact } from '@/components/create-artifact';
-import { CopyIcon, RedoIcon, UndoIcon } from '@/components/icons';
+import { CopyIcon } from '@/components/icons';
+import { versionNavigationActions } from '@/lib/artifacts/client-actions';
 import { ImageEditor } from '@/components/image-editor';
 import { toast } from 'sonner';
 
@@ -18,34 +19,7 @@ export const imageArtifact = new Artifact({
   },
   content: ImageEditor,
   actions: [
-    {
-      icon: <UndoIcon size={18} />,
-      description: 'View Previous version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('prev');
-      },
-      isDisabled: ({ currentVersionIndex }) => {
-        if (currentVersionIndex === 0) {
-          return true;
-        }
-
-        return false;
-      },
-    },
-    {
-      icon: <RedoIcon size={18} />,
-      description: 'View Next version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('next');
-      },
-      isDisabled: ({ isCurrentVersion }) => {
-        if (isCurrentVersion) {
-          return true;
-        }
-
-        return false;
-      },
-    },
+    ...versionNavigationActions,
     {
       icon: <CopyIcon size={18} />,
       description: 'Copy image to clipboard',
