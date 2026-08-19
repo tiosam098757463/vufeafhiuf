@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Session } from 'next-auth';
 import {
   artifactKinds,
-  documentHandlersByArtifactKind,
+  getDocumentHandlerByArtifactKind,
 } from '@/lib/artifacts/server';
 import type { ChatMessage } from '@/lib/types';
 
@@ -48,14 +48,7 @@ export const createDocument = ({ session, dataStream }: CreateDocumentProps) =>
         transient: true,
       });
 
-      const documentHandler = documentHandlersByArtifactKind.find(
-        (documentHandlerByArtifactKind) =>
-          documentHandlerByArtifactKind.kind === kind,
-      );
-
-      if (!documentHandler) {
-        throw new Error(`No document handler found for kind: ${kind}`);
-      }
+      const documentHandler = getDocumentHandlerByArtifactKind(kind);
 
       await documentHandler.onCreateDocument({
         id,

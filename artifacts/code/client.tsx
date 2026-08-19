@@ -1,14 +1,11 @@
 import { Artifact } from '@/components/create-artifact';
 import { CodeEditor } from '@/components/code-editor';
+import { LogsIcon, MessageIcon, PlayIcon } from '@/components/icons';
 import {
-  CopyIcon,
-  LogsIcon,
-  MessageIcon,
-  PlayIcon,
-  RedoIcon,
-  UndoIcon,
-} from '@/components/icons';
-import { toast } from 'sonner';
+  createCopyToClipboardAction,
+  createPromptToolbarItem,
+  versionNavigationActions,
+} from '@/lib/artifacts/client-actions';
 import { generateUUID } from '@/lib/utils';
 import {
   Console,
@@ -208,73 +205,19 @@ export const codeArtifact = new Artifact<'code', Metadata>({
         }
       },
     },
-    {
-      icon: <UndoIcon size={18} />,
-      description: 'View Previous version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('prev');
-      },
-      isDisabled: ({ currentVersionIndex }) => {
-        if (currentVersionIndex === 0) {
-          return true;
-        }
-
-        return false;
-      },
-    },
-    {
-      icon: <RedoIcon size={18} />,
-      description: 'View Next version',
-      onClick: ({ handleVersionChange }) => {
-        handleVersionChange('next');
-      },
-      isDisabled: ({ isCurrentVersion }) => {
-        if (isCurrentVersion) {
-          return true;
-        }
-
-        return false;
-      },
-    },
-    {
-      icon: <CopyIcon size={18} />,
-      description: 'Copy code to clipboard',
-      onClick: ({ content }) => {
-        navigator.clipboard.writeText(content);
-        toast.success('Copied to clipboard!');
-      },
-    },
+    ...versionNavigationActions,
+    createCopyToClipboardAction({ description: 'Copy code to clipboard' }),
   ],
   toolbar: [
-    {
+    createPromptToolbarItem({
       icon: <MessageIcon />,
       description: 'Add comments',
-      onClick: ({ sendMessage }) => {
-        sendMessage({
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: 'Add comments to the code snippet for understanding',
-            },
-          ],
-        });
-      },
-    },
-    {
+      prompt: 'Add comments to the code snippet for understanding',
+    }),
+    createPromptToolbarItem({
       icon: <LogsIcon />,
       description: 'Add logs',
-      onClick: ({ sendMessage }) => {
-        sendMessage({
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: 'Add logs to the code snippet for debugging',
-            },
-          ],
-        });
-      },
-    },
+      prompt: 'Add logs to the code snippet for debugging',
+    }),
   ],
 });

@@ -1,9 +1,9 @@
-import { auth } from '@/app/(auth)/auth';
 import type { NextRequest } from 'next/server';
 import { getChatsByUserId } from '@/lib/db/queries';
 import { ChatSDKError } from '@/lib/errors';
+import { requireSession, withRouteErrorHandling } from '@/lib/api-utils';
 
-export async function GET(request: NextRequest) {
+export const GET = withRouteErrorHandling(async (request: NextRequest) => {
   const { searchParams } = request.nextUrl;
 
   const limit = Number.parseInt(searchParams.get('limit') || '10');
@@ -11,17 +11,13 @@ export async function GET(request: NextRequest) {
   const endingBefore = searchParams.get('ending_before');
 
   if (startingAfter && endingBefore) {
-    return new ChatSDKError(
+    throw new ChatSDKError(
       'bad_request:api',
       'Only one of starting_after or ending_before can be provided.',
-    ).toResponse();
+    );
   }
 
-  const session = await auth();
-
-  if (!session?.user) {
-    return new ChatSDKError('unauthorized:chat').toResponse();
-  }
+  const session = await requireSession('unauthorized:chat');
 
   const chats = await getChatsByUserId({
     id: session.user.id,
@@ -31,4 +27,4 @@ export async function GET(request: NextRequest) {
   });
 
   return Response.json(chats);
-}
+});

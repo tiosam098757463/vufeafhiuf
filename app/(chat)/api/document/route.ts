@@ -1,4 +1,3 @@
-import { auth } from '@/app/(auth)/auth';
 import type { ArtifactKind } from '@/components/artifact';
 import {
   deleteDocumentsByIdAfterTimestamp,
@@ -6,55 +5,41 @@ import {
   saveDocument,
 } from '@/lib/db/queries';
 import { ChatSDKError } from '@/lib/errors';
+import {
+  requireOwnership,
+  requireSearchParam,
+  requireSession,
+  withRouteErrorHandling,
+} from '@/lib/api-utils';
 
-export async function GET(request: Request) {
+export const GET = withRouteErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
-  const id = searchParams.get('id');
+  const id = requireSearchParam(searchParams, 'id', 'Parameter id is missing');
 
-  if (!id) {
-    return new ChatSDKError(
-      'bad_request:api',
-      'Parameter id is missing',
-    ).toResponse();
-  }
-
-  const session = await auth();
-
-  if (!session?.user) {
-    return new ChatSDKError('unauthorized:document').toResponse();
-  }
+  const session = await requireSession('unauthorized:document');
 
   const documents = await getDocumentsById({ id });
 
   const [document] = documents;
 
   if (!document) {
-    return new ChatSDKError('not_found:document').toResponse();
+    throw new ChatSDKError('not_found:document');
   }
 
-  if (document.userId !== session.user.id) {
-    return new ChatSDKError('forbidden:document').toResponse();
-  }
+  requireOwnership({
+    resourceUserId: document.userId,
+    userId: session.user.id,
+    forbiddenCode: 'forbidden:document',
+  });
 
   return Response.json(documents, { status: 200 });
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withRouteErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
-  const id = searchParams.get('id');
+  const id = requireSearchParam(searchParams, 'id');
 
-  if (!id) {
-    return new ChatSDKError(
-      'bad_request:api',
-      'Parameter id is required.',
-    ).toResponse();
-  }
-
-  const session = await auth();
-
-  if (!session?.user) {
-    return new ChatSDKError('not_found:document').toResponse();
-  }
+  const session = await requireSession('not_found:document');
 
   const {
     content,
@@ -68,9 +53,11 @@ export async function POST(request: Request) {
   if (documents.length > 0) {
     const [document] = documents;
 
-    if (document.userId !== session.user.id) {
-      return new ChatSDKError('forbidden:document').toResponse();
-    }
+    requireOwnership({
+      resourceUserId: document.userId,
+      userId: session.user.id,
+      forbiddenCode: 'forbidden:document',
+    });
   }
 
   const document = await saveDocument({
@@ -82,40 +69,24 @@ export async function POST(request: Request) {
   });
 
   return Response.json(document, { status: 200 });
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = withRouteErrorHandling(async (request: Request) => {
   const { searchParams } = new URL(request.url);
-  const id = searchParams.get('id');
-  const timestamp = searchParams.get('timestamp');
+  const id = requireSearchParam(searchParams, 'id');
+  const timestamp = requireSearchParam(searchParams, 'timestamp');
 
-  if (!id) {
-    return new ChatSDKError(
-      'bad_request:api',
-      'Parameter id is required.',
-    ).toResponse();
-  }
-
-  if (!timestamp) {
-    return new ChatSDKError(
-      'bad_request:api',
-      'Parameter timestamp is required.',
-    ).toResponse();
-  }
-
-  const session = await auth();
-
-  if (!session?.user) {
-    return new ChatSDKError('unauthorized:document').toResponse();
-  }
+  const session = await requireSession('unauthorized:document');
 
   const documents = await getDocumentsById({ id });
 
   const [document] = documents;
 
-  if (document.userId !== session.user.id) {
-    return new ChatSDKError('forbidden:document').toResponse();
-  }
+  requireOwnership({
+    resourceUserId: document.userId,
+    userId: session.user.id,
+    forbiddenCode: 'forbidden:document',
+  });
 
   const documentsDeleted = await deleteDocumentsByIdAfterTimestamp({
     id,
@@ -123,4 +94,4 @@ export async function DELETE(request: Request) {
   });
 
   return Response.json(documentsDeleted, { status: 200 });
-}
+});
